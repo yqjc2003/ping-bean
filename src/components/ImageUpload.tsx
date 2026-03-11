@@ -105,19 +105,30 @@ export default function ImageUpload({ onImageSelect, disabled }: ImageUploadProp
           }
         }}
       >
+        <input
+          ref={inputRef}
+          type="file"
+          accept="image/jpeg,image/png,image/gif,image/webp,image/heic,image/heif"
+          onChange={handleChange}
+          className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10"
+          disabled={disabled}
+          aria-hidden="true"
+          tabIndex={-1}
+        />
+        
         {preview ? (
-          <div className="relative w-full h-full flex flex-col items-center justify-center">
+          <div className="relative w-full h-full flex flex-col items-center justify-center pointer-events-none">
             <img 
               src={preview} 
               alt="预览" 
-              className="max-h-[180px] mx-auto object-contain rounded-lg pointer-events-none"
+              className="max-h-[180px] mx-auto object-contain rounded-lg"
             />
             <p className="mt-2 text-sm text-gray-500">点击更换图片</p>
           </div>
         ) : (
-          <>
+          <div className="pointer-events-none">
             <svg 
-              className="w-12 h-12 text-gray-400 mb-4 pointer-events-none" 
+              className="w-12 h-12 text-gray-400 mb-4" 
               fill="none" 
               stroke="currentColor" 
               viewBox="0 0 24 24"
@@ -131,19 +142,8 @@ export default function ImageUpload({ onImageSelect, disabled }: ImageUploadProp
             </svg>
             <p className="text-gray-600 mb-2">点击上传图片</p>
             <p className="text-sm text-gray-400">支持 JPG、PNG 等常见图片格式</p>
-          </>
+          </div>
         )}
-        
-        <input
-          ref={inputRef}
-          type="file"
-          accept="image/jpeg,image/png,image/gif,image/webp,image/heic,image/heif"
-          onChange={handleChange}
-          className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
-          disabled={disabled}
-          aria-hidden="true"
-          tabIndex={-1}
-        />
       </div>
     </div>
   )
