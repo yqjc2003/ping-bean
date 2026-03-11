@@ -22,6 +22,7 @@ export default function ImageCropper({ image, onCrop, onCancel }: ImageCropperPr
   const [cropArea, setCropArea] = useState({ x: 0, y: 0, width: 100, height: 100 })
   const [imageSize, setImageSize] = useState({ width: 0, height: 0 })
   const [scale, setScale] = useState(1)
+  const [rotation, setRotation] = useState(0)
   const [isDragging, setIsDragging] = useState(false)
   const [dragStart, setDragStart] = useState({ x: 0, y: 0 })
   const [removeBackground, setRemoveBackground] = useState(false)
@@ -67,24 +68,27 @@ export default function ImageCropper({ image, onCrop, onCancel }: ImageCropperPr
     img.src = image
   }, [image])
 
-  const handleMouseDown = useCallback((e: React.MouseEvent) => {
-    if (e.target === e.currentTarget) {
-      setIsDragging(true)
-      setDragStart({ x: e.clientX - cropArea.x * scale, y: e.clientY - cropArea.y * scale })
-    }
+  const handleCropAreaMouseDown = useCallback((e: React.MouseEvent) => {
+    e.preventDefault()
+    e.stopPropagation()
+    setIsDragging(true)
+    setDragStart({
+      x: e.clientX - cropArea.x * scale,
+      y: e.clientY - cropArea.y * scale,
+    })
   }, [cropArea, scale])
 
   const handleMouseMove = useCallback((e: React.MouseEvent) => {
-    if (isDragging) {
-      const newX = (e.clientX - dragStart.x) / scale
-      const newY = (e.clientY - dragStart.y) / scale
-      
-      setCropArea(prev => ({
-        ...prev,
-        x: Math.max(0, Math.min(imageSize.width - prev.width, newX)),
-        y: Math.max(0, Math.min(imageSize.height - prev.height, newY)),
-      }))
-    }
+    if (!isDragging) return
+    
+    const newX = (e.clientX - dragStart.x) / scale
+    const newY = (e.clientY - dragStart.y) / scale
+    
+    setCropArea(prev => ({
+      ...prev,
+      x: Math.max(0, Math.min(imageSize.width - prev.width, newX)),
+      y: Math.max(0, Math.min(imageSize.height - prev.height, newY)),
+    }))
   }, [isDragging, dragStart, scale, imageSize])
 
   const handleMouseUp = useCallback(() => {
@@ -92,6 +96,7 @@ export default function ImageCropper({ image, onCrop, onCancel }: ImageCropperPr
   }, [])
 
   const handleResizeCrop = useCallback((e: React.MouseEvent, direction: 'nw' | 'ne' | 'sw' | 'se') => {
+    e.preventDefault()
     e.stopPropagation()
     
     const startX = e.clientX
@@ -99,6 +104,7 @@ export default function ImageCropper({ image, onCrop, onCancel }: ImageCropperPr
     const startCrop = { ...cropArea }
     
     const handleMove = (moveEvent: MouseEvent) => {
+      moveEvent.preventDefault()
       const deltaX = (moveEvent.clientX - startX) / scale
       const deltaY = (moveEvent.clientY - startY) / scale
       
@@ -213,17 +219,27 @@ export default function ImageCropper({ image, onCrop, onCancel }: ImageCropperPr
     
     const img = new Image()
     img.onload = () => {
+      ctx.save()
+      
+      if (rotation !== 0) {
+        ctx.translate(canvas.width / 2, canvas.height / 2)
+        ctx.rotate((rotation * Math.PI) / 180)
+        ctx.translate(-canvas.width / 2, -canvas.height / 2)
+      }
+      
       ctx.drawImage(
         img,
         cropArea.x, cropArea.y, cropArea.width, cropArea.height,
         0, 0, cropArea.width, cropArea.height
       )
       
+      ctx.restore()
+      
       const croppedDataUrl = canvas.toDataURL('image/png')
       onCrop(croppedDataUrl)
     }
     img.src = currentImage
-  }, [cropArea, image, processedImage, onCrop])
+  }, [cropArea, image, processedImage, rotation, onCrop])
 
   const handleResetCrop = useCallback(() => {
     const cropHeight = imageSize.height * 0.8
@@ -235,11 +251,20 @@ export default function ImageCropper({ image, onCrop, onCancel }: ImageCropperPr
       width: cropWidth,
       height: cropHeight,
     })
+    setRotation(0)
   }, [imageSize])
 
   const handleResetBackground = useCallback(() => {
     setProcessedImage(null)
     setRemoveBackground(false)
+  }, [])
+
+  const handleRotateLeft = useCallback(() => {
+    setRotation(prev => prev - 90)
+  }, [])
+
+  const handleRotateRight = useCallback(() => {
+    setRotation(prev => prev + 90)
   }, [])
 
   const displayImage = processedImage || image
@@ -283,8 +308,6 @@ export default function ImageCropper({ image, onCrop, onCancel }: ImageCropperPr
                   width: imageSize.width * scale,
                   height: imageSize.height * scale,
                 }}
-                onMouseDown={handleMouseDown}
-                onTouchStart={handleTouchStart}
               >
                 <img 
                   src={displayImage} 
@@ -299,14 +322,17 @@ export default function ImageCropper({ image, onCrop, onCancel }: ImageCropperPr
                 />
                 
                 <div 
-                  className="absolute border-2 border-white shadow-lg"
+                  className="absolute border-2 border-white shadow-lg cursor-move"
                   style={{
                     left: cropArea.x * scale,
                     top: cropArea.y * scale,
                     width: cropArea.width * scale,
                     height: cropArea.height * scale,
                     boxShadow: '0 0 0 9999px rgba(0, 0, 0, 0.5)',
+                    transform: `rotate(${rotation}deg)`,
                   }}
+                  onMouseDown={handleCropAreaMouseDown}
+                  onTouchStart={handleTouchStart}
                 >
                   <div className="absolute inset-0 grid grid-cols-3 grid-rows-3 pointer-events-none">
                     {[...Array(9)].map((_, i) => (
@@ -315,27 +341,56 @@ export default function ImageCropper({ image, onCrop, onCancel }: ImageCropperPr
                   </div>
                   
                   <div 
-                    className="absolute -top-1 -left-1 w-4 h-4 bg-white rounded-full cursor-nw-resize"
+                    className="absolute -top-1 -left-1 w-4 h-4 bg-white rounded-full cursor-nw-resize z-10"
                     onMouseDown={(e) => handleResizeCrop(e, 'nw')}
                   />
                   <div 
-                    className="absolute -top-1 -right-1 w-4 h-4 bg-white rounded-full cursor-ne-resize"
+                    className="absolute -top-1 -right-1 w-4 h-4 bg-white rounded-full cursor-ne-resize z-10"
                     onMouseDown={(e) => handleResizeCrop(e, 'ne')}
                   />
                   <div 
-                    className="absolute -bottom-1 -left-1 w-4 h-4 bg-white rounded-full cursor-sw-resize"
+                    className="absolute -bottom-1 -left-1 w-4 h-4 bg-white rounded-full cursor-sw-resize z-10"
                     onMouseDown={(e) => handleResizeCrop(e, 'sw')}
                   />
                   <div 
-                    className="absolute -bottom-1 -right-1 w-4 h-4 bg-white rounded-full cursor-se-resize"
+                    className="absolute -bottom-1 -right-1 w-4 h-4 bg-white rounded-full cursor-se-resize z-10"
                     onMouseDown={(e) => handleResizeCrop(e, 'se')}
                   />
+                  
+                  <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+                    <span className="text-white text-xs bg-black bg-opacity-50 px-2 py-1 rounded">
+                      拖拽移动
+                    </span>
+                  </div>
                 </div>
               </div>
             </div>
           </div>
           
-          <div className="w-full lg:w-64 p-4 border-t lg:border-t-0 lg:border-l bg-gray-50">
+          <div className="w-full lg:w-64 p-4 border-t lg:border-t-0 lg:border-l bg-gray-50 overflow-y-auto">
+            <h3 className="font-medium mb-3">旋转</h3>
+            <div className="flex gap-2 mb-4">
+              <button
+                onClick={handleRotateLeft}
+                className="flex-1 py-2 px-3 bg-gray-200 rounded-lg hover:bg-gray-300 transition-colors flex items-center justify-center gap-1"
+              >
+                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 10h10a8 8 0 018 8v2M3 10l6 6m-6-6l6-6" />
+                </svg>
+                左转90°
+              </button>
+              <button
+                onClick={handleRotateRight}
+                className="flex-1 py-2 px-3 bg-gray-200 rounded-lg hover:bg-gray-300 transition-colors flex items-center justify-center gap-1"
+              >
+                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 10h-10a8 8 0 00-8 8v2M21 10l-6 6m6-6l-6-6" />
+                </svg>
+                右转90°
+              </button>
+            </div>
+            <p className="text-xs text-gray-500 mb-4">当前角度: {rotation}°</p>
+            
             <h3 className="font-medium mb-3">背景移除</h3>
             
             {!processedImage ? (
@@ -404,7 +459,7 @@ export default function ImageCropper({ image, onCrop, onCancel }: ImageCropperPr
             ) : (
               <button
                 onClick={handleResetBackground}
-                className="w-full py-2 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300 text-sm"
+                className="w-full py-2 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300 text-sm mb-4"
               >
                 恢复原图
               </button>
@@ -422,7 +477,7 @@ export default function ImageCropper({ image, onCrop, onCancel }: ImageCropperPr
             onClick={handleResetCrop}
             className="px-4 py-2 text-gray-600 bg-gray-100 rounded-lg hover:bg-gray-200 transition-colors"
           >
-            重置裁切框
+            重置
           </button>
           <div className="flex gap-2">
             <button
