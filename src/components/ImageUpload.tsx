@@ -13,8 +13,25 @@ export default function ImageUpload({ onImageSelect, disabled }: ImageUploadProp
   const inputRef = useRef<HTMLInputElement>(null)
 
   const handleFile = useCallback((file: File) => {
-    if (!file.type.startsWith('image/')) {
-      alert('请选择图片文件')
+    const validTypes = [
+      'image/jpeg',
+      'image/png',
+      'image/gif',
+      'image/webp',
+      'image/heic',
+      'image/heif',
+    ]
+    
+    const fileName = file.name.toLowerCase()
+    const validExtensions = ['.jpg', '.jpeg', '.png', '.gif', '.webp', '.heic', '.heif']
+    const hasValidExtension = validExtensions.some(ext => fileName.endsWith(ext))
+    
+    const isValidType = validTypes.includes(file.type) || 
+                        file.type === '' ||
+                        file.type.startsWith('image/')
+    
+    if (!isValidType && !hasValidExtension) {
+      alert('请选择图片文件（支持 JPG、PNG、GIF、WebP、HEIC 格式）')
       return
     }
 
@@ -81,7 +98,8 @@ export default function ImageUpload({ onImageSelect, disabled }: ImageUploadProp
         <input
           ref={inputRef}
           type="file"
-          accept="image/jpeg,image/png,image/gif,image/webp,image/heic,image/heif"
+          accept="image/*"
+          capture="environment"
           onChange={handleChange}
           disabled={disabled}
           className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
@@ -113,7 +131,7 @@ export default function ImageUpload({ onImageSelect, disabled }: ImageUploadProp
               />
             </svg>
             <p className="text-gray-600 mb-2">点击或拖拽上传图片</p>
-            <p className="text-sm text-gray-400">支持 JPG、PNG、GIF、WebP 等常见图片格式</p>
+            <p className="text-sm text-gray-400">支持 JPG、PNG、GIF、WebP、HEIC 等图片格式</p>
           </div>
         )}
       </div>
