@@ -128,11 +128,11 @@ export default function Home() {
     <main className="min-h-screen bg-gradient-to-b from-gray-50 to-gray-100">
       <div className="container mx-auto px-4 py-4 md:py-8 max-w-7xl">
         <header className="text-center mb-4 md:mb-8">
-          <h1 className="text-2xl md:text-4xl font-bold text-gray-800 mb-2 inline-flex items-center gap-3">
+          <h1 
+            className="text-2xl md:text-4xl font-bold text-gray-800 mb-2 cursor-help inline-block"
+            title={`git版本: ${process.env.NEXT_PUBLIC_GIT_COMMIT_HASH}`}
+          >
             拼豆底图生成器
-            <span className="text-xs md:text-sm font-mono text-gray-400 bg-gray-100 px-2 py-1 rounded">
-              {process.env.NEXT_PUBLIC_GIT_COMMIT_HASH}
-            </span>
           </h1>
           <p className="text-sm md:text-base text-gray-600">
             上传图片，一键生成适合拼豆制作的底图
