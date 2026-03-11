@@ -28,6 +28,7 @@ export default function Home() {
   const [maxGridSize, setMaxGridSize] = useState(50)
   const [colorCount, setColorCount] = useState(24)
   const [error, setError] = useState<string | null>(null)
+  const [activeTab, setActiveTab] = useState<'settings' | 'preview'>('settings')
   
   const resultCanvasRef = useRef<HTMLCanvasElement | null>(null)
 
@@ -95,6 +96,10 @@ export default function Home() {
       setColorPalette(result.colorPalette)
       
       setProgress(100)
+      
+      if (window.innerWidth < 1024) {
+        setActiveTab('preview')
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : '处理失败')
     } finally {
@@ -121,26 +126,57 @@ export default function Home() {
 
   return (
     <main className="min-h-screen bg-gradient-to-b from-gray-50 to-gray-100">
-      <div className="container mx-auto px-4 py-8">
-        <header className="text-center mb-8">
-          <h1 className="text-3xl md:text-4xl font-bold text-gray-800 mb-2">
+      <div className="container mx-auto px-4 py-4 md:py-8 max-w-7xl">
+        <header className="text-center mb-4 md:mb-8">
+          <h1 className="text-2xl md:text-4xl font-bold text-gray-800 mb-2">
             拼豆底图生成器
           </h1>
-          <p className="text-gray-600">
+          <p className="text-sm md:text-base text-gray-600">
             上传图片，一键生成适合拼豆制作的底图
           </p>
         </header>
 
         {error && (
-          <div className="max-w-2xl mx-auto mb-4 p-4 bg-red-50 border border-red-200 rounded-lg text-red-700">
+          <div className="max-w-2xl mx-auto mb-4 p-4 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm">
             {error}
+            <button 
+              onClick={() => setError(null)}
+              className="ml-2 text-red-500 hover:text-red-700"
+            >
+              ✕
+            </button>
           </div>
         )}
 
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          <div className="lg:col-span-1 space-y-6">
+        <div className="lg:hidden mb-4">
+          <div className="flex bg-white rounded-lg shadow p-1">
+            <button
+              onClick={() => setActiveTab('settings')}
+              className={`flex-1 py-2 px-4 rounded-md text-sm font-medium transition-colors ${
+                activeTab === 'settings'
+                  ? 'bg-blue-600 text-white'
+                  : 'text-gray-600 hover:bg-gray-100'
+              }`}
+            >
+              设置
+            </button>
+            <button
+              onClick={() => setActiveTab('preview')}
+              className={`flex-1 py-2 px-4 rounded-md text-sm font-medium transition-colors ${
+                activeTab === 'preview'
+                  ? 'bg-blue-600 text-white'
+                  : 'text-gray-600 hover:bg-gray-100'
+              }`}
+            >
+              预览 {resultCanvas && '✓'}
+            </button>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 md:gap-6">
+          <div className={`lg:col-span-1 space-y-4 md:space-y-6 ${activeTab === 'preview' ? 'hidden lg:block' : ''}`}>
             <div className="card">
-              <h2 className="text-lg font-semibold text-gray-800 mb-4">
+              <h2 className="text-base md:text-lg font-semibold text-gray-800 mb-3 md:mb-4">
                 1. 上传图片
               </h2>
               <ImageUpload 
@@ -150,7 +186,7 @@ export default function Home() {
             </div>
 
             <div className="card">
-              <h2 className="text-lg font-semibold text-gray-800 mb-4">
+              <h2 className="text-base md:text-lg font-semibold text-gray-800 mb-3 md:mb-4">
                 2. 设置参数
               </h2>
               <SizeSelector
@@ -173,9 +209,9 @@ export default function Home() {
                     value={maxGridSize}
                     onChange={(e) => setMaxGridSize(parseInt(e.target.value))}
                     disabled={isProcessing}
-                    className="flex-1"
+                    className="flex-1 h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer"
                   />
-                  <span className="text-sm text-gray-600 min-w-[60px]">
+                  <span className="text-sm text-gray-600 min-w-[50px] text-right">
                     {maxGridSize} 格
                   </span>
                 </div>
@@ -194,9 +230,9 @@ export default function Home() {
                     value={colorCount}
                     onChange={(e) => setColorCount(parseInt(e.target.value))}
                     disabled={isProcessing}
-                    className="flex-1"
+                    className="flex-1 h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer"
                   />
-                  <span className="text-sm text-gray-600 min-w-[40px]">
+                  <span className="text-sm text-gray-600 min-w-[30px] text-right">
                     {colorCount}
                   </span>
                 </div>
@@ -204,7 +240,7 @@ export default function Home() {
             </div>
 
             <div className="card">
-              <h2 className="text-lg font-semibold text-gray-800 mb-4">
+              <h2 className="text-base md:text-lg font-semibold text-gray-800 mb-3 md:mb-4">
                 3. 生成底图
               </h2>
               
@@ -226,7 +262,7 @@ export default function Home() {
               <button
                 onClick={handleGenerate}
                 disabled={!sourceImage || isProcessing}
-                className="btn-primary w-full mb-4"
+                className="btn-primary w-full mb-4 py-3 text-base"
               >
                 {isProcessing ? '处理中...' : '生成底图'}
               </button>
@@ -235,13 +271,13 @@ export default function Home() {
                 <div className="space-y-2">
                   <button
                     onClick={handleDownload}
-                    className="btn-success w-full"
+                    className="btn-success w-full py-3 text-base"
                   >
                     下载图片
                   </button>
                   <button
                     onClick={handlePrint}
-                    className="btn-secondary w-full"
+                    className="btn-secondary w-full py-3 text-base"
                   >
                     打印底图
                   </button>
@@ -250,9 +286,9 @@ export default function Home() {
             </div>
           </div>
 
-          <div className="lg:col-span-2">
-            <div className="card h-full min-h-[600px]">
-              <h2 className="text-lg font-semibold text-gray-800 mb-4">
+          <div className={`lg:col-span-2 ${activeTab === 'settings' ? 'hidden lg:block' : ''}`}>
+            <div className="card min-h-[400px] lg:min-h-[600px]">
+              <h2 className="text-base md:text-lg font-semibold text-gray-800 mb-3 md:mb-4">
                 预览
               </h2>
               <div className="h-[calc(100%-3rem)]">
@@ -270,8 +306,9 @@ export default function Home() {
           </div>
         </div>
 
-        <footer className="mt-8 text-center text-gray-500 text-sm">
-          <p>提示：使用鼠标滚轮缩放预览，拖拽移动查看细节</p>
+        <footer className="mt-6 md:mt-8 text-center text-gray-500 text-xs md:text-sm">
+          <p className="hidden md:block">提示：使用鼠标滚轮缩放预览，拖拽移动查看细节</p>
+          <p className="lg:hidden">提示：双指缩放预览，单指拖拽移动查看细节</p>
         </footer>
       </div>
     </main>
