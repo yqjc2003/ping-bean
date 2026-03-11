@@ -10,9 +10,17 @@ interface ImageUploadProps {
 export default function ImageUpload({ onImageSelect, disabled }: ImageUploadProps) {
   const [isDragging, setIsDragging] = useState(false)
   const [preview, setPreview] = useState<string | null>(null)
+  const [isLoading, setIsLoading] = useState(false)
   const inputRef = useRef<HTMLInputElement>(null)
 
   const handleFile = useCallback((file: File) => {
+    console.log('handleFile called with:', {
+      name: file.name,
+      type: file.type,
+      size: file.size,
+      lastModified: file.lastModified
+    })
+    
     const validTypes = [
       'image/jpeg',
       'image/png',
@@ -31,19 +39,34 @@ export default function ImageUpload({ onImageSelect, disabled }: ImageUploadProp
                         file.type.startsWith('image/')
     
     if (!isValidType && !hasValidExtension) {
+      console.error('Invalid file type:', file.type, 'extension:', fileName)
       alert('请选择图片文件（支持 JPG、PNG、GIF、WebP、HEIC 格式）')
       return
     }
 
+    setIsLoading(true)
+    
     const reader = new FileReader()
     reader.onload = (e) => {
-      setPreview(e.target?.result as string)
+      console.log('FileReader onload triggered')
+      const result = e.target?.result as string
+      setPreview(result)
+      setIsLoading(false)
+      onImageSelect(file)
     }
-    reader.onerror = () => {
+    reader.onerror = (e) => {
+      console.error('FileReader error:', e)
       alert('文件读取失败，请重试')
+      setIsLoading(false)
     }
+    reader.onabort = () => {
+      console.error('FileReader aborted')
+      alert('文件读取被中断，请重试')
+      setIsLoading(false)
+    }
+    
+    console.log('Starting to read file as data URL')
     reader.readAsDataURL(file)
-    onImageSelect(file)
   }, [onImageSelect])
 
   const handleDrop = useCallback((e: React.DragEvent) => {
@@ -70,10 +93,20 @@ export default function ImageUpload({ onImageSelect, disabled }: ImageUploadProp
   }, [])
 
   const handleChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0]
-    if (file) {
+    console.log('handleChange triggered', {
+      files: e.target.files?.length,
+      target: e.target
+    })
+    
+    const files = e.target.files
+    if (files && files.length > 0) {
+      const file = files[0]
+      console.log('File selected:', file.name, file.type, file.size)
       handleFile(file)
+    } else {
+      console.log('No files selected')
     }
+    
     if (inputRef.current) {
       inputRef.current.value = ''
     }
@@ -89,24 +122,28 @@ export default function ImageUpload({ onImageSelect, disabled }: ImageUploadProp
             ? 'border-blue-500 bg-blue-50' 
             : 'border-gray-300 hover:border-blue-400 hover:bg-gray-50'
           }
-          ${disabled ? 'opacity-50 cursor-not-allowed' : ''}
+          ${disabled || isLoading ? 'opacity-50 cursor-not-allowed' : ''}
         `}
-        onDrop={disabled ? undefined : handleDrop}
-        onDragOver={disabled ? undefined : handleDragOver}
-        onDragLeave={disabled ? undefined : handleDragLeave}
+        onDrop={disabled || isLoading ? undefined : handleDrop}
+        onDragOver={disabled || isLoading ? undefined : handleDragOver}
+        onDragLeave={disabled || isLoading ? undefined : handleDragLeave}
       >
         <input
           ref={inputRef}
           type="file"
           accept="image/*"
-          capture="environment"
           onChange={handleChange}
-          disabled={disabled}
+          disabled={disabled || isLoading}
           className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
           style={{ zIndex: 10 }}
         />
         
-        {preview ? (
+        {isLoading ? (
+          <div className="pointer-events-none">
+            <div className="animate-spin w-12 h-12 border-4 border-blue-500 border-t-transparent rounded-full mx-auto mb-4"></div>
+            <p className="text-gray-600">正在加载图片...</p>
+          </div>
+        ) : preview ? (
           <div className="relative w-full h-full flex flex-col items-center justify-center pointer-events-none">
             <img 
               src={preview} 
