@@ -22,6 +22,9 @@ export default function ImageUpload({ onImageSelect, disabled }: ImageUploadProp
     reader.onload = (e) => {
       setPreview(e.target?.result as string)
     }
+    reader.onerror = () => {
+      alert('文件读取失败，请重试')
+    }
     reader.readAsDataURL(file)
     onImageSelect(file)
   }, [onImageSelect])
@@ -49,15 +52,7 @@ export default function ImageUpload({ onImageSelect, disabled }: ImageUploadProp
     setIsDragging(false)
   }, [])
 
-  const handleClick = useCallback((e: React.MouseEvent | React.TouchEvent) => {
-    e.preventDefault()
-    e.stopPropagation()
-    if (disabled) return
-    inputRef.current?.click()
-  }, [disabled])
-
   const handleChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
-    e.preventDefault()
     const file = e.target.files?.[0]
     if (file) {
       handleFile(file)
@@ -66,17 +61,6 @@ export default function ImageUpload({ onImageSelect, disabled }: ImageUploadProp
       inputRef.current.value = ''
     }
   }, [handleFile])
-
-  const handleTouchStart = useCallback((e: React.TouchEvent) => {
-    if (disabled) return
-    setIsDragging(true)
-  }, [disabled])
-
-  const handleTouchEnd = useCallback((e: React.TouchEvent) => {
-    if (disabled) return
-    setIsDragging(false)
-    handleClick(e)
-  }, [disabled, handleClick])
 
   return (
     <div className="w-full">
@@ -88,32 +72,20 @@ export default function ImageUpload({ onImageSelect, disabled }: ImageUploadProp
             ? 'border-blue-500 bg-blue-50' 
             : 'border-gray-300 hover:border-blue-400 hover:bg-gray-50'
           }
-          ${disabled ? 'opacity-50' : 'cursor-pointer active:bg-gray-100'}
+          ${disabled ? 'opacity-50 cursor-not-allowed' : ''}
         `}
-        onDrop={handleDrop}
-        onDragOver={handleDragOver}
-        onDragLeave={handleDragLeave}
-        onClick={handleClick}
-        onTouchStart={handleTouchStart}
-        onTouchEnd={handleTouchEnd}
-        role="button"
-        tabIndex={0}
-        aria-label="点击上传图片"
-        onKeyDown={(e) => {
-          if (e.key === 'Enter' || e.key === ' ') {
-            handleClick(e as unknown as React.MouseEvent)
-          }
-        }}
+        onDrop={disabled ? undefined : handleDrop}
+        onDragOver={disabled ? undefined : handleDragOver}
+        onDragLeave={disabled ? undefined : handleDragLeave}
       >
         <input
           ref={inputRef}
           type="file"
           accept="image/jpeg,image/png,image/gif,image/webp,image/heic,image/heif"
           onChange={handleChange}
-          className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10"
           disabled={disabled}
-          aria-hidden="true"
-          tabIndex={-1}
+          className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+          style={{ zIndex: 10 }}
         />
         
         {preview ? (
@@ -128,7 +100,7 @@ export default function ImageUpload({ onImageSelect, disabled }: ImageUploadProp
         ) : (
           <div className="pointer-events-none">
             <svg 
-              className="w-12 h-12 text-gray-400 mb-4" 
+              className="w-12 h-12 text-gray-400 mb-4 mx-auto" 
               fill="none" 
               stroke="currentColor" 
               viewBox="0 0 24 24"
@@ -140,8 +112,8 @@ export default function ImageUpload({ onImageSelect, disabled }: ImageUploadProp
                 d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" 
               />
             </svg>
-            <p className="text-gray-600 mb-2">点击上传图片</p>
-            <p className="text-sm text-gray-400">支持 JPG、PNG 等常见图片格式</p>
+            <p className="text-gray-600 mb-2">点击或拖拽上传图片</p>
+            <p className="text-sm text-gray-400">支持 JPG、PNG、GIF、WebP 等常见图片格式</p>
           </div>
         )}
       </div>
