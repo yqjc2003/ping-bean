@@ -1,6 +1,7 @@
 'use client'
 
 import { useCallback, useRef, useState } from 'react'
+import ImageCropper from './ImageCropper'
 
 interface ImageUploadProps {
   onImageSelect: (file: File) => void
@@ -11,16 +12,11 @@ export default function ImageUpload({ onImageSelect, disabled }: ImageUploadProp
   const [isDragging, setIsDragging] = useState(false)
   const [preview, setPreview] = useState<string | null>(null)
   const [isLoading, setIsLoading] = useState(false)
+  const [showCropper, setShowCropper] = useState(false)
+  const [originalImage, setOriginalImage] = useState<string | null>(null)
   const inputRef = useRef<HTMLInputElement>(null)
 
   const handleFile = useCallback((file: File) => {
-    console.log('handleFile called with:', {
-      name: file.name,
-      type: file.type,
-      size: file.size,
-      lastModified: file.lastModified
-    })
-    
     const validTypes = [
       'image/jpeg',
       'image/png',
@@ -39,7 +35,6 @@ export default function ImageUpload({ onImageSelect, disabled }: ImageUploadProp
                         file.type.startsWith('image/')
     
     if (!isValidType && !hasValidExtension) {
-      console.error('Invalid file type:', file.type, 'extension:', fileName)
       alert('请选择图片文件（支持 JPG、PNG、GIF、WebP、HEIC 格式）')
       return
     }
@@ -48,26 +43,52 @@ export default function ImageUpload({ onImageSelect, disabled }: ImageUploadProp
     
     const reader = new FileReader()
     reader.onload = (e) => {
-      console.log('FileReader onload triggered')
       const result = e.target?.result as string
-      setPreview(result)
+      setOriginalImage(result)
+      setShowCropper(true)
       setIsLoading(false)
-      onImageSelect(file)
     }
-    reader.onerror = (e) => {
-      console.error('FileReader error:', e)
+    reader.onerror = () => {
       alert('文件读取失败，请重试')
       setIsLoading(false)
     }
     reader.onabort = () => {
-      console.error('FileReader aborted')
       alert('文件读取被中断，请重试')
       setIsLoading(false)
     }
-    
-    console.log('Starting to read file as data URL')
     reader.readAsDataURL(file)
+  }, [])
+
+  const handleCropComplete = useCallback((croppedImage: string) => {
+    setPreview(croppedImage)
+    setShowCropper(false)
+    
+    fetch(croppedImage)
+      .then(res => res.blob())
+      .then(blob => {
+        const file = new File([blob], 'cropped-image.png', { type: 'image/png' })
+        onImageSelect(file)
+      })
   }, [onImageSelect])
+
+  const handleCropCancel = useCallback(() => {
+    setShowCropper(false)
+    setOriginalImage(null)
+  }, [])
+
+  const handleSkipCrop = useCallback(() => {
+    if (originalImage) {
+      setPreview(originalImage)
+      setShowCropper(false)
+      
+      fetch(originalImage)
+        .then(res => res.blob())
+        .then(blob => {
+          const file = new File([blob], 'uploaded-image.png', { type: 'image/png' })
+          onImageSelect(file)
+        })
+    }
+  }, [originalImage, onImageSelect])
 
   const handleDrop = useCallback((e: React.DragEvent) => {
     e.preventDefault()
@@ -93,18 +114,10 @@ export default function ImageUpload({ onImageSelect, disabled }: ImageUploadProp
   }, [])
 
   const handleChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
-    console.log('handleChange triggered', {
-      files: e.target.files?.length,
-      target: e.target
-    })
-    
     const files = e.target.files
     if (files && files.length > 0) {
       const file = files[0]
-      console.log('File selected:', file.name, file.type, file.size)
       handleFile(file)
-    } else {
-      console.log('No files selected')
     }
     
     if (inputRef.current) {
@@ -113,65 +126,75 @@ export default function ImageUpload({ onImageSelect, disabled }: ImageUploadProp
   }, [handleFile])
 
   return (
-    <div className="w-full">
-      <div
-        className={`
-          relative border-2 border-dashed rounded-xl p-8 text-center
-          transition-all duration-200 min-h-[200px] flex flex-col items-center justify-center
-          ${isDragging 
-            ? 'border-blue-500 bg-blue-50' 
-            : 'border-gray-300 hover:border-blue-400 hover:bg-gray-50'
-          }
-          ${disabled || isLoading ? 'opacity-50 cursor-not-allowed' : ''}
-        `}
-        onDrop={disabled || isLoading ? undefined : handleDrop}
-        onDragOver={disabled || isLoading ? undefined : handleDragOver}
-        onDragLeave={disabled || isLoading ? undefined : handleDragLeave}
-      >
-        <input
-          ref={inputRef}
-          type="file"
-          accept="image/*"
-          onChange={handleChange}
-          disabled={disabled || isLoading}
-          className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
-          style={{ zIndex: 10 }}
-        />
-        
-        {isLoading ? (
-          <div className="pointer-events-none">
-            <div className="animate-spin w-12 h-12 border-4 border-blue-500 border-t-transparent rounded-full mx-auto mb-4"></div>
-            <p className="text-gray-600">正在加载图片...</p>
-          </div>
-        ) : preview ? (
-          <div className="relative w-full h-full flex flex-col items-center justify-center pointer-events-none">
-            <img 
-              src={preview} 
-              alt="预览" 
-              className="max-h-[180px] mx-auto object-contain rounded-lg"
-            />
-            <p className="mt-2 text-sm text-gray-500">点击更换图片</p>
-          </div>
-        ) : (
-          <div className="pointer-events-none">
-            <svg 
-              className="w-12 h-12 text-gray-400 mb-4 mx-auto" 
-              fill="none" 
-              stroke="currentColor" 
-              viewBox="0 0 24 24"
-            >
-              <path 
-                strokeLinecap="round" 
-                strokeLinejoin="round" 
-                strokeWidth={2} 
-                d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" 
+    <>
+      <div className="w-full">
+        <div
+          className={`
+            relative border-2 border-dashed rounded-xl p-8 text-center
+            transition-all duration-200 min-h-[200px] flex flex-col items-center justify-center
+            ${isDragging 
+              ? 'border-blue-500 bg-blue-50' 
+              : 'border-gray-300 hover:border-blue-400 hover:bg-gray-50'
+            }
+            ${disabled || isLoading ? 'opacity-50 cursor-not-allowed' : ''}
+          `}
+          onDrop={disabled || isLoading ? undefined : handleDrop}
+          onDragOver={disabled || isLoading ? undefined : handleDragOver}
+          onDragLeave={disabled || isLoading ? undefined : handleDragLeave}
+        >
+          <input
+            ref={inputRef}
+            type="file"
+            accept="image/*"
+            onChange={handleChange}
+            disabled={disabled || isLoading}
+            className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+            style={{ zIndex: 10 }}
+          />
+          
+          {isLoading ? (
+            <div className="pointer-events-none">
+              <div className="animate-spin w-12 h-12 border-4 border-blue-500 border-t-transparent rounded-full mx-auto mb-4"></div>
+              <p className="text-gray-600">正在加载图片...</p>
+            </div>
+          ) : preview ? (
+            <div className="relative w-full h-full flex flex-col items-center justify-center pointer-events-none">
+              <img 
+                src={preview} 
+                alt="预览" 
+                className="max-h-[180px] mx-auto object-contain rounded-lg"
               />
-            </svg>
-            <p className="text-gray-600 mb-2">点击或拖拽上传图片</p>
-            <p className="text-sm text-gray-400">支持 JPG、PNG、GIF、WebP、HEIC 等图片格式</p>
-          </div>
-        )}
+              <p className="mt-2 text-sm text-gray-500">点击更换图片</p>
+            </div>
+          ) : (
+            <div className="pointer-events-none">
+              <svg 
+                className="w-12 h-12 text-gray-400 mb-4 mx-auto" 
+                fill="none" 
+                stroke="currentColor" 
+                viewBox="0 0 24 24"
+              >
+                <path 
+                  strokeLinecap="round" 
+                  strokeLinejoin="round" 
+                  strokeWidth={2} 
+                  d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" 
+                />
+              </svg>
+              <p className="text-gray-600 mb-2">点击或拖拽上传图片</p>
+              <p className="text-sm text-gray-400">支持 JPG、PNG、GIF、WebP、HEIC 等图片格式</p>
+            </div>
+          )}
+        </div>
       </div>
-    </div>
+
+      {showCropper && originalImage && (
+        <ImageCropper
+          image={originalImage}
+          onCrop={handleCropComplete}
+          onCancel={handleCropCancel}
+        />
+      )}
+    </>
   )
 }
