@@ -2,6 +2,10 @@
 
 一个基于 Next.js + TypeScript 的纯前端应用，将普通图片转换为适合拼豆制作使用的底图。
 
+
+## 使用地址
+https://bean.sxyicheng.tech/
+
 ## 功能特性
 
 - 🖼️ **图片上传** - 支持拖拽上传和点击选择，支持 JPG、PNG 等常见格式
