@@ -1,7 +1,7 @@
 export type RemoveBackgroundMethod = 'simple' | 'ai'
 
 export interface RemoveBackgroundOptions {
-  method: RemoveBackgroundMethod
+  method?: RemoveBackgroundMethod
   tolerance?: number
   backgroundColor?: { r: number; g: number; b: number }
 }
