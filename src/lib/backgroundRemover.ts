@@ -114,6 +114,21 @@ export async function removeBackgroundSimple(
 let tfLoaded = false
 let bodySegmentationLoaded = false
 
+declare global {
+  interface Window {
+    bodySegmentation?: {
+      SupportedModels: {
+        MediaPipeSelfieSegmentation: string
+      }
+      createSegmenter: (model: string, config: { runtime: string; modelType: string }) => Promise<{
+        segmentPeople: (canvas: HTMLCanvasElement) => Promise<Array<{ mask: { toCanvasImageSource: () => Promise<ImageBitmap> } }>>
+      }>
+    }
+  }
+}
+
+const getBodySegmentation = () => (window as Window).bodySegmentation
+
 async function loadTensorFlow(): Promise<void> {
   if (tfLoaded) return
   
@@ -156,6 +171,11 @@ export async function removeBackgroundAI(
   await loadBodySegmentation()
   onProgress?.(30)
   
+  const bodySeg = getBodySegmentation()
+  if (!bodySeg) {
+    throw new Error('Body segmentation library not loaded')
+  }
+  
   const width = imageData.width
   const height = imageData.height
   
@@ -167,13 +187,13 @@ export async function removeBackgroundAI(
   
   onProgress?.(40)
   
-  const model = bodySegmentation.SupportedModels.MediaPipeSelfieSegmentation
+  const model = bodySeg.SupportedModels.MediaPipeSelfieSegmentation
   const segmenterConfig = {
     runtime: 'tfjs',
     modelType: 'general',
   }
   
-  const segmenter = await bodySegmentation.createSegmenter(model, segmenterConfig)
+  const segmenter = await bodySeg.createSegmenter(model, segmenterConfig)
   onProgress?.(60)
   
   const segmentation = await segmenter.segmentPeople(canvas)
