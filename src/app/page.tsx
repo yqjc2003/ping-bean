@@ -309,9 +309,59 @@ export default function Home() {
           </div>
         </div>
 
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-6">
+          <div className="card p-6 flex flex-col items-center justify-center text-center">
+            <div className="w-16 h-16 mb-4 rounded-full bg-blue-100 flex items-center justify-center">
+              <svg className="w-8 h-8 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
+              </svg>
+            </div>
+            <h3 className="text-base font-semibold text-gray-800 mb-2">一键导航到附近的拼豆店</h3>
+            <p className="text-sm text-gray-500 mb-4">定位并导航至离你最近的拼豆门店</p>
+            <button
+              onClick={() => {
+                if (navigator.geolocation) {
+                  navigator.geolocation.getCurrentPosition(
+                    (pos) => {
+                      window.open(`https://map.baidu.com/mobile/webapp/search/search/qt=s&wd=拼豆店&c=${pos.coords.latitude},${pos.coords.longitude}`, '_blank')
+                    },
+                    () => {
+                      window.open('https://map.baidu.com/mobile/webapp/search/search/qt=s&wd=拼豆店', '_blank')
+                    }
+                  )
+                } else {
+                  window.open('https://map.baidu.com/mobile/webapp/search/search/qt=s&wd=拼豆店', '_blank')
+                }
+              }}
+              className="btn-primary px-6 py-3 text-base"
+            >
+              开始导航
+            </button>
+          </div>
+
+          <div className="card p-6 flex flex-col items-center justify-center text-center">
+            <div className="w-16 h-16 mb-4 rounded-full bg-purple-100 flex items-center justify-center">
+              <svg className="w-8 h-8 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z" />
+              </svg>
+            </div>
+            <h3 className="text-base font-semibold text-gray-800 mb-2">一键下单所需拼豆及工具</h3>
+            <p className="text-sm text-gray-500 mb-4">将生成底图所需的拼豆颜色和工具一键加入购物车</p>
+            <button
+              onClick={() => {
+                const colors = colorPalette.slice(0, 20).map(c => c.color).join('、')
+                const query = encodeURIComponent(`拼豆 ${colors} 拼豆工具铁板电烙铁`)
+                window.open(`https://www.taobao.com/search?q=${query}`, '_blank')
+              }}
+              className="btn-primary px-6 py-3 text-base"
+            >
+              去下单
+            </button>
+          </div>
+        </div>
+
         <footer className="mt-6 md:mt-8 text-center text-gray-500 text-xs md:text-sm">
-          <p className="hidden md:block">提示：使用鼠标滚轮缩放预览，拖拽移动查看细节</p>
-          <p className="lg:hidden">提示：双指缩放预览，单指拖拽移动查看细节</p>
         </footer>
       </div>
     </main>
