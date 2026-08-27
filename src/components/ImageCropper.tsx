@@ -1,13 +1,6 @@
 'use client'
 
 import { useCallback, useEffect, useRef, useState } from 'react'
-import {
-  removeBackgroundSimple,
-  removeBackgroundAI,
-  dataURLToImageData,
-  imageDataToDataURL,
-  RemoveBackgroundMethod,
-} from '@/lib/backgroundRemover'
 
 interface ImageCropperProps {
   image: string
@@ -25,12 +18,6 @@ export default function ImageCropper({ image, onCrop, onCancel }: ImageCropperPr
   const [rotation, setRotation] = useState(0)
   const [isDragging, setIsDragging] = useState(false)
   const [dragStart, setDragStart] = useState({ x: 0, y: 0 })
-  const [removeBackground, setRemoveBackground] = useState(false)
-  const [removeMethod, setRemoveMethod] = useState<RemoveBackgroundMethod>('simple')
-  const [tolerance, setTolerance] = useState(30)
-  const [isProcessing, setIsProcessing] = useState(false)
-  const [progress, setProgress] = useState(0)
-  const [processedImage, setProcessedImage] = useState<string | null>(null)
 
   useEffect(() => {
     const img = new Image()
@@ -183,33 +170,8 @@ export default function ImageCropper({ image, onCrop, onCancel }: ImageCropperPr
     setIsDragging(false)
   }, [])
 
-  const handleProcessBackground = useCallback(async () => {
-    setIsProcessing(true)
-    setProgress(0)
-    
-    try {
-      const imageData = await dataURLToImageData(image)
-      let resultImageData
-      
-      if (removeMethod === 'simple') {
-        resultImageData = await removeBackgroundSimple(imageData, { tolerance })
-        setProgress(100)
-      } else {
-        resultImageData = await removeBackgroundAI(imageData, (p) => setProgress(p))
-      }
-      
-      const resultDataURL = imageDataToDataURL(resultImageData)
-      setProcessedImage(resultDataURL)
-    } catch (error) {
-      console.error('Background removal failed:', error)
-      alert('背景移除失败，请重试')
-    } finally {
-      setIsProcessing(false)
-    }
-  }, [image, removeMethod, tolerance])
-
   const handleCrop = useCallback(() => {
-    const currentImage = processedImage || image
+    const currentImage = image
     const canvas = document.createElement('canvas')
     const ctx = canvas.getContext('2d')
     if (!ctx) return
@@ -239,7 +201,7 @@ export default function ImageCropper({ image, onCrop, onCancel }: ImageCropperPr
       onCrop(croppedDataUrl)
     }
     img.src = currentImage
-  }, [cropArea, image, processedImage, rotation, onCrop])
+  }, [cropArea, image, rotation, onCrop])
 
   const handleResetCrop = useCallback(() => {
     const cropHeight = imageSize.height * 0.8
@@ -254,11 +216,6 @@ export default function ImageCropper({ image, onCrop, onCancel }: ImageCropperPr
     setRotation(0)
   }, [imageSize])
 
-  const handleResetBackground = useCallback(() => {
-    setProcessedImage(null)
-    setRemoveBackground(false)
-  }, [])
-
   const handleRotateLeft = useCallback(() => {
     setRotation(prev => prev - 90)
   }, [])
@@ -267,7 +224,7 @@ export default function ImageCropper({ image, onCrop, onCancel }: ImageCropperPr
     setRotation(prev => prev + 90)
   }, [])
 
-  const displayImage = processedImage || image
+  const displayImage = image
 
   return (
     <div className="fixed inset-0 bg-black bg-opacity-75 z-50 flex items-center justify-center p-4">
@@ -279,9 +236,6 @@ export default function ImageCropper({ image, onCrop, onCancel }: ImageCropperPr
           <h2 className="text-lg font-semibold">裁切图片 (A4比例)</h2>
           <div className="flex items-center gap-4 text-sm">
             <span className="text-gray-500">宽高比: 1:1.414</span>
-            {processedImage && (
-              <span className="text-green-600 font-medium">✓ 背景已移除</span>
-            )}
           </div>
         </div>
         
@@ -391,80 +345,6 @@ export default function ImageCropper({ image, onCrop, onCancel }: ImageCropperPr
             </div>
             <p className="text-xs text-gray-500 mb-4">当前角度: {rotation}°</p>
             
-            <h3 className="font-medium mb-3">背景移除</h3>
-            
-            {!processedImage ? (
-              <>
-                <div className="space-y-3 mb-4">
-                  <label className="flex items-center gap-2 cursor-pointer">
-                    <input
-                      type="checkbox"
-                      checked={removeBackground}
-                      onChange={(e) => setRemoveBackground(e.target.checked)}
-                      className="w-4 h-4 rounded border-gray-300"
-                    />
-                    <span className="text-sm">移除背景</span>
-                  </label>
-                  
-                  {removeBackground && (
-                    <>
-                      <div className="space-y-2">
-                        <label className="block text-sm text-gray-600">移除方式</label>
-                        <select
-                          value={removeMethod}
-                          onChange={(e) => setRemoveMethod(e.target.value as RemoveBackgroundMethod)}
-                          className="w-full px-3 py-2 border rounded-lg text-sm"
-                        >
-                          <option value="simple">简单移除（纯色背景）</option>
-                          <option value="ai">AI移除（人像/物体）</option>
-                        </select>
-                      </div>
-                      
-                      {removeMethod === 'simple' && (
-                        <div className="space-y-2">
-                          <label className="block text-sm text-gray-600">
-                            容差: {tolerance}
-                          </label>
-                          <input
-                            type="range"
-                            min="10"
-                            max="100"
-                            value={tolerance}
-                            onChange={(e) => setTolerance(parseInt(e.target.value))}
-                            className="w-full"
-                          />
-                          <p className="text-xs text-gray-400">
-                            较小的值保留更多细节，较大的值移除更多背景
-                          </p>
-                        </div>
-                      )}
-                      
-                      {removeMethod === 'ai' && (
-                        <p className="text-xs text-gray-400">
-                          AI模式需要加载约5MB模型，适合人像或物体抠图
-                        </p>
-                      )}
-                      
-                      <button
-                        onClick={handleProcessBackground}
-                        disabled={isProcessing}
-                        className="w-full py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 disabled:opacity-50 text-sm"
-                      >
-                        {isProcessing ? `处理中 ${progress}%` : '处理背景'}
-                      </button>
-                    </>
-                  )}
-                </div>
-              </>
-            ) : (
-              <button
-                onClick={handleResetBackground}
-                className="w-full py-2 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300 text-sm mb-4"
-              >
-                恢复原图
-              </button>
-            )}
-            
             <div className="mt-4 pt-4 border-t text-sm text-gray-600">
               <p className="mb-2">裁切区域:</p>
               <p>{Math.round(cropArea.width)} x {Math.round(cropArea.height)} 像素</p>
@@ -488,8 +368,7 @@ export default function ImageCropper({ image, onCrop, onCancel }: ImageCropperPr
             </button>
             <button
               onClick={handleCrop}
-              disabled={isProcessing}
-              className="px-4 py-2 text-white bg-blue-600 rounded-lg hover:bg-blue-700 transition-colors disabled:opacity-50"
+              className="px-4 py-2 text-white bg-blue-600 rounded-lg hover:bg-blue-700 transition-colors"
             >
               确认裁切
             </button>
