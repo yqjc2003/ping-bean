@@ -324,14 +324,14 @@ export default function Home() {
                 if (navigator.geolocation) {
                   navigator.geolocation.getCurrentPosition(
                     (pos) => {
-                      window.open(`https://map.baidu.com/mobile/webapp/search/search/qt=s&wd=拼豆店&c=${pos.coords.latitude},${pos.coords.longitude}`, '_blank')
+                      window.open(`https://map.baidu.com/mobile/webapp/search/search/qt=s&wd=${encodeURIComponent('拼豆')}&c=${pos.coords.latitude},${pos.coords.longitude}`, '_blank')
                     },
                     () => {
-                      window.open('https://map.baidu.com/mobile/webapp/search/search/qt=s&wd=拼豆店', '_blank')
+                      window.open('https://map.baidu.com/mobile/webapp/search/search/qt=s&wd=%E6%8B%BC%E8%B1%86', '_blank')
                     }
                   )
                 } else {
-                  window.open('https://map.baidu.com/mobile/webapp/search/search/qt=s&wd=拼豆店', '_blank')
+                  window.open('https://map.baidu.com/mobile/webapp/search/search/qt=s&wd=%E6%8B%BC%E8%B1%86', '_blank')
                 }
               }}
               className="btn-primary px-6 py-3 text-base"
