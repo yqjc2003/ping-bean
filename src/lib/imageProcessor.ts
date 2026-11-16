@@ -75,7 +75,12 @@ export function processImageForBean(
 ): ProcessResult {
   const startTime = performance.now()
   
-  const { beanSize, colorCount, maxGridWidth, maxGridHeight } = options
+  const { colorCount, maxGridWidth, maxGridHeight } = options
+  if (![colorCount, maxGridWidth, maxGridHeight].every(Number.isInteger) ||
+      colorCount < 1 || maxGridWidth < 1 || maxGridHeight < 1 ||
+      sourceImage.width < 1 || sourceImage.height < 1) {
+    throw new Error('图片尺寸或处理参数无效')
+  }
   
   const aspectRatio = sourceImage.width / sourceImage.height
   
@@ -90,8 +95,8 @@ export function processImageForBean(
     gridWidth = Math.round(maxGridHeight * aspectRatio)
   }
   
-  gridWidth = Math.max(10, gridWidth)
-  gridHeight = Math.max(10, gridHeight)
+  gridWidth = Math.max(1, gridWidth)
+  gridHeight = Math.max(1, gridHeight)
   
   const tempCanvas = document.createElement('canvas')
   tempCanvas.width = gridWidth
@@ -121,9 +126,7 @@ export function processImageForBean(
     palette.push(hexToRgb(hex))
   })
   
-  while (palette.length < colorCount) {
-    palette.push([128, 128, 128])
-  }
+
   
   const processedImageData = tempCtx.createImageData(gridWidth, gridHeight)
   const data = processedImageData.data
@@ -257,19 +260,12 @@ export function downloadImage(
   document.body.removeChild(link)
 }
 
-export function loadImage(file: File): Promise<HTMLImageElement> {
+export function loadImage(src: string): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {
-    const reader = new FileReader()
-    
-    reader.onload = (e) => {
-      const img = new Image()
-      img.onload = () => resolve(img)
-      img.onerror = () => reject(new Error('图片加载失败'))
-      img.src = e.target?.result as string
-    }
-    
-    reader.onerror = () => reject(new Error('文件读取失败'))
-    reader.readAsDataURL(file)
+    const img = new Image()
+    img.onload = () => resolve(img)
+    img.onerror = () => reject(new Error('图片加载失败'))
+    img.src = src
   })
 }
 

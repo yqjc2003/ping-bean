@@ -74,40 +74,39 @@ export async function removeBackgroundSimple(
     }
   }
   
-  const visited = new Set<string>()
-  const queue: [number, number][] = []
-  
+  const visited = new Uint8Array(width * height)
+  const queue = new Uint32Array(width * height)
+  let head = 0
+  let tail = 0
+  const enqueue = (x: number, y: number) => {
+    if (x < 0 || x >= width || y < 0 || y >= height) return
+    const index = y * width + x
+    if (visited[index]) return
+    visited[index] = 1
+    queue[tail++] = index
+  }
   for (let x = 0; x < width; x++) {
-    queue.push([x, 0])
-    queue.push([x, height - 1])
+    enqueue(x, 0)
+    enqueue(x, height - 1)
   }
   for (let y = 0; y < height; y++) {
-    queue.push([0, y])
-    queue.push([width - 1, y])
+    enqueue(0, y)
+    enqueue(width - 1, y)
   }
-  
-  while (queue.length > 0) {
-    const [x, y] = queue.shift()!
-    const key = `${x},${y}`
-    
-    if (visited.has(key)) continue
-    if (x < 0 || x >= width || y < 0 || y >= height) continue
-    
-    visited.add(key)
-    
+  while (head < tail) {
+    const index = queue[head++]
+    const x = index % width
+    const y = Math.floor(index / width)
     const pixel = getPixelColor(result, x, y)
-    const distance = colorDistance(pixel, bgColor)
-    
-    if (distance <= tolerance) {
+    if (pixel.a === 0 || colorDistance(pixel, bgColor) <= tolerance) {
       setPixelColor(result, x, y, { r: 0, g: 0, b: 0, a: 0 })
-      
-      queue.push([x + 1, y])
-      queue.push([x - 1, y])
-      queue.push([x, y + 1])
-      queue.push([x, y - 1])
+      enqueue(x + 1, y)
+      enqueue(x - 1, y)
+      enqueue(x, y + 1)
+      enqueue(x, y - 1)
     }
   }
-  
+
   return result
 }
 
@@ -199,6 +198,7 @@ export async function removeBackgroundAI(
   const segmentation = await segmenter.segmentPeople(canvas)
   onProgress?.(80)
   
+  if (!segmentation.length) throw new Error('未检测到人物，请尝试其他图片或使用普通抠图')
   const mask = segmentation[0].mask
   const maskData = await mask.toCanvasImageSource()
   

@@ -45,17 +45,41 @@ export default function PreviewCanvas({
   }, [handleWheel])
 
   useEffect(() => {
-    if (canvas && containerRef.current) {
+    if (!canvas || !containerRef.current) return
+
+    const fitToContainer = () => {
       const container = containerRef.current
-      const containerWidth = container.clientWidth
-      const containerHeight = container.clientHeight
+      if (!container) return
+      const containerWidth = Math.max(container.clientWidth, 320)
+      const containerHeight = Math.max(container.clientHeight, 320)
       
       const scaleX = (containerWidth - 40) / canvas.width
       const scaleY = (containerHeight - 40) / canvas.height
       const initialScale = Math.min(scaleX, scaleY, 1)
+      const safeScale = initialScale > 0 ? initialScale : 1
       
-      setScale(initialScale)
+      setScale(safeScale)
       setPosition({ x: 0, y: 0 })
+    }
+
+    fitToContainer()
+
+    let resizeObserver: ResizeObserver | null = null
+    if (typeof ResizeObserver !== 'undefined') {
+      resizeObserver = new ResizeObserver(() => {
+        fitToContainer()
+      })
+      resizeObserver.observe(containerRef.current)
+    } else {
+      window.addEventListener('resize', fitToContainer)
+    }
+
+    return () => {
+      if (resizeObserver) {
+        resizeObserver.disconnect()
+      } else {
+        window.removeEventListener('resize', fitToContainer)
+      }
     }
   }, [canvas])
 

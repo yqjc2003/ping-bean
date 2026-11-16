@@ -14,7 +14,6 @@ import {
 import { DEFAULT_PROCESS_OPTIONS, ImageProcessOptions } from '@/lib/types'
 
 export default function Home() {
-  const [selectedFile, setSelectedFile] = useState<File | null>(null)
   const [sourceImage, setSourceImage] = useState<HTMLImageElement | null>(null)
   const [beanSize, setBeanSize] = useState(DEFAULT_PROCESS_OPTIONS.beanSize)
   const [customSize, setCustomSize] = useState(3)
@@ -31,6 +30,7 @@ export default function Home() {
   const [activeTab, setActiveTab] = useState<'settings' | 'preview'>('settings')
   
   const resultCanvasRef = useRef<HTMLCanvasElement | null>(null)
+  const imageRequestRef = useRef(0)
 
   useEffect(() => {
     if (sourceImage && resultCanvasRef.current) {
@@ -38,16 +38,17 @@ export default function Home() {
     }
   }, [showGrid])
 
-  const handleImageSelect = useCallback(async (file: File) => {
-    setSelectedFile(file)
+  const handleImageSelect = useCallback(async (src: string) => {
+    const request = ++imageRequestRef.current
     setError(null)
     setResultCanvas(null)
-    
+    resultCanvasRef.current = null
+    setSourceImage(null)
     try {
-      const img = await loadImage(file)
-      setSourceImage(img)
+      const img = await loadImage(src)
+      if (request === imageRequestRef.current) setSourceImage(img)
     } catch (err) {
-      setError(err instanceof Error ? err.message : '图片加载失败')
+      if (request === imageRequestRef.current) setError(err instanceof Error ? err.message : '图片加载失败')
     }
   }, [])
 
@@ -290,11 +291,11 @@ export default function Home() {
           </div>
 
           <div className={`lg:col-span-2 ${activeTab === 'settings' ? 'hidden lg:block' : ''}`}>
-            <div className="card min-h-[400px] lg:min-h-[600px]">
+            <div className="card min-h-[400px] lg:min-h-[600px] lg:h-[600px]">
               <h2 className="text-base md:text-lg font-semibold text-gray-800 mb-3 md:mb-4">
                 预览
               </h2>
-              <div className="h-[calc(100%-3rem)]">
+              <div className="h-[60vh] min-h-[320px] lg:h-[calc(100%-3rem)]">
                 <PreviewCanvas
                   canvas={resultCanvas}
                   gridWidth={gridWidth}
@@ -319,25 +320,14 @@ export default function Home() {
             </div>
             <h3 className="text-base font-semibold text-gray-800 mb-2">一键导航到附近的拼豆店</h3>
             <p className="text-sm text-gray-500 mb-4">定位并导航至离你最近的拼豆门店</p>
-            <button
-              onClick={() => {
-                if (navigator.geolocation) {
-                  navigator.geolocation.getCurrentPosition(
-                    (pos) => {
-                      window.open(`https://map.baidu.com/mobile/webapp/search/search/qt=s&wd=${encodeURIComponent('拼豆')}&c=${pos.coords.latitude},${pos.coords.longitude}`, '_blank')
-                    },
-                    () => {
-                      window.open('https://map.baidu.com/mobile/webapp/search/search/qt=s&wd=%E6%8B%BC%E8%B1%86', '_blank')
-                    }
-                  )
-                } else {
-                  window.open('https://map.baidu.com/mobile/webapp/search/search/qt=s&wd=%E6%8B%BC%E8%B1%86', '_blank')
-                }
-              }}
-              className="btn-primary px-6 py-3 text-base"
+            <a
+              href="https://map.baidu.com/mobile/webapp/search/search/qt=s&wd=%E6%8B%BC%E8%B1%86"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="btn-primary inline-block px-6 py-3 text-base"
             >
               开始导航
-            </button>
+            </a>
           </div>
 
           <div className="card p-6 flex flex-col items-center justify-center text-center">
@@ -348,16 +338,14 @@ export default function Home() {
             </div>
             <h3 className="text-base font-semibold text-gray-800 mb-2">一键下单所需拼豆及工具</h3>
             <p className="text-sm text-gray-500 mb-4">将生成底图所需的拼豆颜色和工具一键加入购物车</p>
-            <button
-              onClick={() => {
-                const colors = colorPalette.slice(0, 20).map(c => c.color).join('、')
-                const query = encodeURIComponent(`拼豆 ${colors} 拼豆工具铁板电烙铁`)
-                window.open(`https://www.taobao.com/search?q=${query}`, '_blank')
-              }}
-              className="btn-primary px-6 py-3 text-base"
+            <a
+              href="https://www.taobao.com/search?q=%E6%8B%BC%E8%B1%86%E5%B7%A5%E5%85%B7"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="btn-primary inline-block px-6 py-3 text-base"
             >
               去下单
-            </button>
+            </a>
           </div>
         </div>
 

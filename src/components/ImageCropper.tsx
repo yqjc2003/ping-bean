@@ -19,41 +19,73 @@ export default function ImageCropper({ image, onCrop, onCancel }: ImageCropperPr
   const [isDragging, setIsDragging] = useState(false)
   const [dragStart, setDragStart] = useState({ x: 0, y: 0 })
 
+  const fitToContainer = useCallback((imgW: number, imgH: number) => {
+    if (!containerRef.current) return
+    const containerWidth = Math.max(containerRef.current.clientWidth - 24, 1)
+    const containerHeight = Math.max(containerRef.current.clientHeight - 24, 1)
+
+    const imgRatio = imgW / imgH
+    let displayWidth, displayHeight
+
+    if (imgRatio > containerWidth / containerHeight) {
+      displayWidth = containerWidth
+      displayHeight = containerWidth / imgRatio
+    } else {
+      displayHeight = containerHeight
+      displayWidth = containerHeight * imgRatio
+    }
+
+    setScale(displayWidth / imgW)
+
+    const cropHeight = Math.min(imgH, imgW / A4_RATIO) * 0.8
+    const cropWidth = cropHeight * A4_RATIO
+
+    setCropArea({
+      x: (imgW - cropWidth) / 2,
+      y: (imgH - cropHeight) / 2,
+      width: cropWidth,
+      height: cropHeight,
+    })
+  }, [])
+
+  useEffect(() => {
+    if (!imageSize.width) return
+    fitToContainer(imageSize.width, imageSize.height)
+  }, [imageSize, fitToContainer])
+
   useEffect(() => {
     const img = new Image()
     img.onload = () => {
       setImageSize({ width: img.width, height: img.height })
-      
-      if (containerRef.current) {
-        const containerWidth = containerRef.current.clientWidth - 32
-        const containerHeight = containerRef.current.clientHeight - 100
-        
-        const imgRatio = img.width / img.height
-        let displayWidth, displayHeight
-        
-        if (imgRatio > containerWidth / containerHeight) {
-          displayWidth = containerWidth
-          displayHeight = containerWidth / imgRatio
-        } else {
-          displayHeight = containerHeight
-          displayWidth = containerHeight * imgRatio
-        }
-        
-        setScale(displayWidth / img.width)
-        
-        const cropHeight = img.height * 0.8
-        const cropWidth = cropHeight * A4_RATIO
-        
-        setCropArea({
-          x: (img.width - cropWidth) / 2,
-          y: (img.height - cropHeight) / 2,
-          width: cropWidth,
-          height: cropHeight,
-        })
-      }
     }
     img.src = image
   }, [image])
+
+  useEffect(() => {
+    if (!containerRef.current) return
+
+    const handleResize = () => {
+      if (imageSize.width && imageSize.height) {
+        fitToContainer(imageSize.width, imageSize.height)
+      }
+    }
+
+    let resizeObserver: ResizeObserver | null = null
+    if (typeof ResizeObserver !== 'undefined') {
+      resizeObserver = new ResizeObserver(handleResize)
+      resizeObserver.observe(containerRef.current)
+    } else {
+      window.addEventListener('resize', handleResize)
+    }
+
+    return () => {
+      if (resizeObserver) {
+        resizeObserver.disconnect()
+      } else {
+        window.removeEventListener('resize', handleResize)
+      }
+    }
+  }, [fitToContainer, imageSize])
 
   const handleCropAreaMouseDown = useCallback((e: React.MouseEvent) => {
     e.preventDefault()
@@ -204,7 +236,7 @@ export default function ImageCropper({ image, onCrop, onCancel }: ImageCropperPr
   }, [cropArea, image, rotation, onCrop])
 
   const handleResetCrop = useCallback(() => {
-    const cropHeight = imageSize.height * 0.8
+    const cropHeight = Math.min(imageSize.height, imageSize.width / A4_RATIO) * 0.8
     const cropWidth = cropHeight * A4_RATIO
     
     setCropArea({
@@ -229,7 +261,6 @@ export default function ImageCropper({ image, onCrop, onCancel }: ImageCropperPr
   return (
     <div className="fixed inset-0 bg-black bg-opacity-75 z-50 flex items-center justify-center p-4">
       <div 
-        ref={containerRef}
         className="bg-white rounded-lg shadow-xl max-w-5xl w-full max-h-[90vh] flex flex-col"
       >
         <div className="p-4 border-b flex items-center justify-between flex-wrap gap-2">
@@ -241,7 +272,8 @@ export default function ImageCropper({ image, onCrop, onCancel }: ImageCropperPr
         
         <div className="flex-1 flex flex-col lg:flex-row overflow-hidden">
           <div 
-            className="flex-1 relative overflow-hidden bg-gray-100 m-4 rounded-lg min-h-[300px]"
+            ref={containerRef}
+            className="flex-1 relative overflow-hidden bg-gray-100 m-4 rounded-lg h-[45vh] min-h-[260px] lg:h-auto lg:min-h-[300px]"
             onMouseMove={handleMouseMove}
             onMouseUp={handleMouseUp}
             onMouseLeave={handleMouseUp}
@@ -321,7 +353,7 @@ export default function ImageCropper({ image, onCrop, onCancel }: ImageCropperPr
             </div>
           </div>
           
-          <div className="w-full lg:w-64 p-4 border-t lg:border-t-0 lg:border-l bg-gray-50 overflow-y-auto">
+          <div className="w-full lg:w-64 p-4 border-t lg:border-t-0 lg:border-l bg-gray-50 overflow-y-auto shrink-0">
             <h3 className="font-medium mb-3">旋转</h3>
             <div className="flex gap-2 mb-4">
               <button
