@@ -126,18 +126,15 @@ export default function Home() {
   }, [resultCanvas, gridWidth, gridHeight, beanSize])
 
   return (
-    <main className="min-h-screen bg-gradient-to-b from-gray-50 to-gray-100">
-      <div className="container mx-auto px-4 py-4 md:py-8 max-w-7xl">
-        <header className="text-center mb-4 md:mb-8">
-          <h1 
-            className="text-2xl md:text-4xl font-bold text-gray-800 mb-2 cursor-help inline-block"
-            title={`git版本: ${process.env.NEXT_PUBLIC_GIT_COMMIT_HASH}`}
-          >
-            拼豆底图生成器
-          </h1>
-          <p className="text-sm md:text-base text-gray-600">
-            上传图片，一键生成适合拼豆制作的底图
-          </p>
+    <main className="app-shell min-h-screen">
+      <div className="container mx-auto px-4 py-5 md:py-8 max-w-7xl">
+        <header className="site-header">
+          <div className="brand-mark" aria-hidden="true"><i /><i /><i /><i /></div>
+          <div className="brand-copy">
+            <h1 title={`git版本: ${process.env.NEXT_PUBLIC_GIT_COMMIT_HASH}`}>拼豆底图生成器</h1>
+            <p>把喜欢的图片，变成一颗颗小灵感。</p>
+          </div>
+          <div className="header-note"><span /> 创意从这里开始</div>
         </header>
 
         {error && (
@@ -153,7 +150,7 @@ export default function Home() {
         )}
 
         <div className="lg:hidden mb-4">
-          <div className="flex bg-white rounded-lg shadow p-1">
+          <div className="mobile-tabs flex p-1">
             <button
               onClick={() => setActiveTab('settings')}
               className={`flex-1 py-2 px-4 rounded-md text-sm font-medium transition-colors ${
@@ -179,9 +176,9 @@ export default function Home() {
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 md:gap-6">
           <div className={`lg:col-span-1 space-y-4 md:space-y-6 ${activeTab === 'preview' ? 'hidden lg:block' : ''}`}>
-            <div className="card">
+            <div className="card settings-card">
               <h2 className="text-base md:text-lg font-semibold text-gray-800 mb-3 md:mb-4">
-                1. 上传图片
+                <span className="step-badge">1</span> 上传图片
               </h2>
               <ImageUpload 
                 onImageSelect={handleImageSelect}
@@ -189,9 +186,9 @@ export default function Home() {
               />
             </div>
 
-            <div className="card">
+            <div className="card settings-card">
               <h2 className="text-base md:text-lg font-semibold text-gray-800 mb-3 md:mb-4">
-                2. 设置参数
+                <span className="step-badge">2</span> 设置参数
               </h2>
               <SizeSelector
                 selectedSize={beanSize}
@@ -243,9 +240,9 @@ export default function Home() {
               </div>
             </div>
 
-            <div className="card">
+            <div className="card settings-card">
               <h2 className="text-base md:text-lg font-semibold text-gray-800 mb-3 md:mb-4">
-                3. 生成底图
+                <span className="step-badge">3</span> 生成底图
               </h2>
               
               {isProcessing && (
@@ -291,9 +288,9 @@ export default function Home() {
           </div>
 
           <div className={`lg:col-span-2 ${activeTab === 'settings' ? 'hidden lg:block' : ''}`}>
-            <div className="card min-h-[400px] lg:min-h-[600px] lg:h-[600px]">
+            <div className="card preview-card min-h-[400px] lg:min-h-[600px] lg:h-[720px]">
               <h2 className="text-base md:text-lg font-semibold text-gray-800 mb-3 md:mb-4">
-                预览
+                底图预览 <span className="preview-caption">你的作品会出现在这里</span>
               </h2>
               <div className="h-[60vh] min-h-[320px] lg:h-[calc(100%-3rem)]">
                 <PreviewCanvas
@@ -310,7 +307,7 @@ export default function Home() {
           </div>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-6">
+        <div className="resource-grid grid grid-cols-1 md:grid-cols-2 gap-4 mt-6">
           <div className="card p-6 flex flex-col items-center justify-center text-center">
             <div className="w-16 h-16 mb-4 rounded-full bg-blue-100 flex items-center justify-center">
               <svg className="w-8 h-8 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -337,7 +334,7 @@ export default function Home() {
               </svg>
             </div>
             <h3 className="text-base font-semibold text-gray-800 mb-2">一键下单所需拼豆及工具</h3>
-            <p className="text-sm text-gray-500 mb-4">将生成底图所需的拼豆颜色和工具一键加入购物车</p>
+            <p className="text-sm text-gray-500 mb-4">选购拼豆与制作工具，为创作做好准备</p>
             <a
               href="https://www.taobao.com/search?q=%E6%8B%BC%E8%B1%86%E5%B7%A5%E5%85%B7"
               target="_blank"

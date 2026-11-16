@@ -164,8 +164,12 @@ export default function PreviewCanvas({
 
   if (!canvas) {
     return (
-      <div className="flex items-center justify-center h-full bg-gray-100 rounded-lg min-h-[200px]">
-        <p className="text-gray-500 text-center px-4">请先上传图片并生成底图</p>
+      <div className="preview-empty">
+        <div className="bead-art" aria-hidden="true">
+          {Array.from({ length: 16 }, (_, dot) => <span key={dot} />)}
+        </div>
+        <p className="empty-title">准备好拼出你的灵感了吗？</p>
+        <p className="empty-description">上传图片，调整参数，再生成专属拼豆底图</p>
       </div>
     )
   }
@@ -218,7 +222,7 @@ export default function PreviewCanvas({
 
       <div
         ref={containerRef}
-        className="flex-1 overflow-hidden bg-gray-100 rounded-lg relative touch-none select-none min-h-[300px]"
+        className="preview-workspace flex-1 overflow-hidden rounded-lg relative touch-none select-none min-h-[300px]"
         style={{ touchAction: 'none' }}
         onMouseDown={handleMouseDown}
         onMouseMove={handleMouseMove}
