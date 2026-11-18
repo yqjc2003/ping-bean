@@ -1,18 +1,12 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
-  <defs>
-    <linearGradient id="grad" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" style="stop-color:#3B82F6;stop-opacity:1" />
-      <stop offset="100%" style="stop-color:#8B5CF6;stop-opacity:1" />
-    </linearGradient>
-  </defs>
-  <rect width="32" height="32" rx="6" fill="url(#grad)"/>
-  <circle cx="8" cy="8" r="3" fill="#fff" opacity="0.9"/>
-  <circle cx="16" cy="8" r="3" fill="#fff" opacity="0.8"/>
-  <circle cx="24" cy="8" r="3" fill="#fff" opacity="0.9"/>
-  <circle cx="8" cy="16" r="3" fill="#fff" opacity="0.8"/>
-  <circle cx="16" cy="16" r="3" fill="#fff" opacity="0.7"/>
-  <circle cx="24" cy="16" r="3" fill="#fff" opacity="0.8"/>
-  <circle cx="8" cy="24" r="3" fill="#fff" opacity="0.9"/>
-  <circle cx="16" cy="24" r="3" fill="#fff" opacity="0.8"/>
-  <circle cx="24" cy="24" r="3" fill="#fff" opacity="0.9"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160">
+  <g transform="rotate(-8 80 80)">
+    <rect x="8" y="8" width="144" height="144" rx="24" fill="#fff"/>
+    <g stroke="#fff" stroke-opacity=".4" stroke-width="8">
+      <circle cx="35" cy="35" r="8" fill="#8fcfc5"/><circle cx="65" cy="35" r="8" fill="#f7c96d"/><circle cx="95" cy="35" r="8" fill="#f49e88"/><circle cx="125" cy="35" r="8" fill="#8fcfc5"/>
+      <circle cx="35" cy="65" r="8" fill="#9ebae9"/><circle cx="65" cy="65" r="8" fill="#f49e88"/><circle cx="95" cy="65" r="8" fill="#8fcfc5"/><circle cx="125" cy="65" r="8" fill="#8fcfc5"/>
+      <circle cx="35" cy="95" r="8" fill="#f49e88"/><circle cx="65" cy="95" r="8" fill="#9ebae9"/><circle cx="95" cy="95" r="8" fill="#8fcfc5"/><circle cx="125" cy="95" r="8" fill="#f49e88"/>
+      <circle cx="35" cy="125" r="8" fill="#8fcfc5"/><circle cx="65" cy="125" r="8" fill="#f7c96d"/><circle cx="95" cy="125" r="8" fill="#9ebae9"/><circle cx="125" cy="125" r="8" fill="#8fcfc5"/>
+    </g>
+  </g>
 </svg>
+
