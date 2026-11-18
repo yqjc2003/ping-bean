@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160">
   <g transform="rotate(-8 80 80)">
-    <rect x="8" y="8" width="144" height="144" rx="24" fill="#fff"/>
+    <rect x="8" y="8" width="144" height="144" rx="24" fill="#fff" stroke="#dcebed" stroke-width="2"/>
     <g stroke="#fff" stroke-opacity=".4" stroke-width="8">
       <circle cx="35" cy="35" r="8" fill="#8fcfc5"/><circle cx="65" cy="35" r="8" fill="#f7c96d"/><circle cx="95" cy="35" r="8" fill="#f49e88"/><circle cx="125" cy="35" r="8" fill="#8fcfc5"/>
       <circle cx="35" cy="65" r="8" fill="#9ebae9"/><circle cx="65" cy="65" r="8" fill="#f49e88"/><circle cx="95" cy="65" r="8" fill="#8fcfc5"/><circle cx="125" cy="65" r="8" fill="#8fcfc5"/>
@@ -9,4 +9,5 @@
     </g>
   </g>
 </svg>
+
 
